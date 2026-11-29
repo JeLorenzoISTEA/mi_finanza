@@ -1,0 +1,19 @@
+# Entorno virtual
+.venv/
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+
+# Datos personales
+datos/
+
+# Archivos de registro
+logs/
+*.log
+
+# Reportes generados
+reportes/
+
+# Variables de entorno
+.env
