@@ -7,6 +7,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from archivo import cargar_movimientos, guardar_movimientos
 from movimientos import registrar_movimiento
 
 console = Console()
@@ -16,7 +17,7 @@ def mostrar_menu() -> None:
     """Muestra las opciones disponibles del menú principal."""
     console.print(
         Panel(
-            "Gestor de Finanzas Personales\nVersión 0.2.0",
+            "Gestor de Finanzas Personales\nVersión 0.3.0",
             title="MiFinanza",
             border_style="cyan",
         )
@@ -106,6 +107,19 @@ def cargar_movimiento(movimientos: list, tipo: str) -> None:
         monto_centavos,
     )
 
+    try:
+        guardar_movimientos(movimientos)
+
+    except OSError as error:
+        movimientos.pop()
+
+        console.print(
+            f"No se pudo guardar el movimiento: {error}",
+            style="red",
+            markup=False,
+        )
+        return
+
     console.print(
         "\nMovimiento registrado correctamente.",
         style="green",
@@ -152,7 +166,16 @@ def mostrar_movimientos(movimientos: list) -> None:
 
 def main() -> None:
     """Ejecuta el menú principal hasta que el usuario decide salir."""
-    movimientos = []
+    try:
+        movimientos = cargar_movimientos()
+
+    except (OSError, ValueError) as error:
+        console.print(
+            f"Error al cargar los movimientos: {error}",
+            style="red",
+            markup=False,
+        )
+        return
 
     while True:
         mostrar_menu()
