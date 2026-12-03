@@ -1,12 +1,16 @@
 """Módulo principal del gestor de finanzas personales MiFinanza."""
 
 from archivo import cargar_movimientos, guardar_movimientos
+from estadisticas import calcular_resumen_mensual
 from interfaz import (
+    confirmar_eliminacion,
     console,
     mostrar_menu,
     mostrar_movimientos,
+    mostrar_resumen_mensual,
     solicitar_id,
     solicitar_monto,
+    solicitar_periodo,
 )
 from movimientos import (
     buscar_movimiento,
@@ -25,10 +29,10 @@ def guardar_cambios(
 
     Args:
         movimientos (list): Lista original de movimientos.
-        movimientos_actualizados (list): Lista con las modificaciones.
+        movimientos_actualizados (list): Lista con los cambios.
 
     Returns:
-        bool: True si se guardaron los cambios, False si hubo un error.
+        bool: True si se guardaron los cambios, False si falló.
     """
     try:
         guardar_movimientos(movimientos_actualizados)
@@ -68,133 +72,175 @@ def cargar_movimiento(movimientos: list, tipo: str) -> None:
 
     monto_centavos = solicitar_monto()
 
-    movimientos_actualizados = movimientos.copy()
+    copia = movimientos.copy()
 
     registrar_movimiento(
-        movimientos_actualizados,
+        copia,
         tipo,
         descripcion,
         categoria,
         monto_centavos,
     )
 
-    if guardar_cambios(movimientos, movimientos_actualizados):
+    if guardar_cambios(movimientos, copia):
         console.print(
             "\nMovimiento registrado correctamente.",
             style="green",
         )
 
 
-def modificar_movimiento(movimientos: list) -> None:
+def seleccionar_movimiento(movimientos: list) -> dict | None:
     """
-    Solicita los datos para editar un movimiento existente.
+    Permite seleccionar un movimiento mediante su ID.
+
+    Args:
+        movimientos (list): Lista de movimientos registrados.
+
+    Returns:
+        dict | None: Movimiento seleccionado o None.
+    """
+    mostrar_movimientos(movimientos)
+
+    if not movimientos:
+        return None
+
+    id_movimiento = solicitar_id()
+
+    if id_movimiento == 0:
+        return None
+
+    movimiento = buscar_movimiento(movimientos, id_movimiento)
+
+    if movimiento is None:
+        console.print("El movimiento no existe.", style="red")
+        return None
+
+    mostrar_movimientos([movimiento])
+
+    return movimiento
+
+
+def gestionar_edicion(movimientos: list) -> None:
+    """
+    Solicita y guarda los nuevos datos de un movimiento.
 
     Args:
         movimientos (list): Lista de movimientos registrados.
     """
     console.print("\nEDITAR MOVIMIENTO", style="cyan")
 
-    if not movimientos:
-        mostrar_movimientos(movimientos)
-        return
-
-    mostrar_movimientos(movimientos)
-
-    id_movimiento = solicitar_id()
-
-    if id_movimiento is None:
-        return
-
-    movimiento = buscar_movimiento(movimientos, id_movimiento)
+    movimiento = seleccionar_movimiento(movimientos)
 
     if movimiento is None:
-        console.print("Movimiento no encontrado.", style="red")
         return
 
-    console.print("\nDatos actuales:", style="cyan")
-    mostrar_movimientos([movimiento])
-
     console.print(
-        "\nPresione Enter para conservar un dato.",
+        "Presione Enter para conservar el valor actual.",
         style="yellow",
     )
 
-    descripcion = input("Nueva descripción: ").strip()
-    categoria = input("Nueva categoría: ").strip()
+    descripcion_actual = movimiento["descripcion"]
+    categoria_actual = movimiento["categoria"]
+
+    descripcion = input(
+        f"Nueva descripción [{descripcion_actual}]: "
+    ).strip()
+
+    categoria = input(
+        f"Nueva categoría [{categoria_actual}]: "
+    ).strip()
 
     if not descripcion:
-        descripcion = movimiento["descripcion"]
+        descripcion = descripcion_actual
 
     if not categoria:
-        categoria = movimiento["categoria"]
+        categoria = categoria_actual
 
-    monto_centavos = solicitar_monto(movimiento["monto_centavos"])
+    monto_centavos = solicitar_monto(
+        movimiento["monto_centavos"]
+    )
 
-    movimientos_actualizados = movimientos.copy()
+    copia = movimientos.copy()
 
-    editar_movimiento(
-        movimientos_actualizados,
-        id_movimiento,
+    resultado = editar_movimiento(
+        copia,
+        movimiento["id"],
         descripcion,
         categoria,
         monto_centavos,
     )
 
-    if guardar_cambios(movimientos, movimientos_actualizados):
+    if resultado and guardar_cambios(movimientos, copia):
         console.print(
-            "\nMovimiento editado correctamente.",
+            "\nMovimiento actualizado correctamente.",
             style="green",
         )
 
 
-def borrar_movimiento(movimientos: list) -> None:
+def gestionar_eliminacion(movimientos: list) -> None:
     """
-    Solicita confirmación y elimina un movimiento existente.
+    Solicita y confirma la eliminación de un movimiento.
 
     Args:
         movimientos (list): Lista de movimientos registrados.
     """
     console.print("\nELIMINAR MOVIMIENTO", style="cyan")
 
-    if not movimientos:
-        mostrar_movimientos(movimientos)
-        return
-
-    mostrar_movimientos(movimientos)
-
-    id_movimiento = solicitar_id()
-
-    if id_movimiento is None:
-        return
-
-    movimiento = buscar_movimiento(movimientos, id_movimiento)
+    movimiento = seleccionar_movimiento(movimientos)
 
     if movimiento is None:
-        console.print("Movimiento no encontrado.", style="red")
         return
 
-    mostrar_movimientos([movimiento])
-
-    confirmacion = input(
-        "\n¿Confirma la eliminación? (S/N): "
-    ).strip().lower()
-
-    if confirmacion not in ("s", "si", "sí"):
+    if not confirmar_eliminacion():
         console.print("Operación cancelada.", style="yellow")
         return
 
-    movimientos_actualizados = movimientos.copy()
+    copia = movimientos.copy()
 
-    eliminar_movimiento(
-        movimientos_actualizados,
-        id_movimiento,
+    resultado = eliminar_movimiento(
+        copia,
+        movimiento["id"],
     )
 
-    if guardar_cambios(movimientos, movimientos_actualizados):
+    if resultado and guardar_cambios(movimientos, copia):
         console.print(
             "\nMovimiento eliminado correctamente.",
             style="green",
         )
+
+
+def gestionar_resumen(movimientos: list) -> None:
+    """
+    Solicita un período y presenta su resumen financiero.
+
+    Args:
+        movimientos (list): Lista de movimientos registrados.
+    """
+    console.print("\nRESUMEN FINANCIERO MENSUAL", style="cyan")
+
+    periodo = solicitar_periodo()
+
+    if periodo is None:
+        return
+
+    anio, mes = periodo
+
+    try:
+        resumen = calcular_resumen_mensual(
+            movimientos,
+            anio,
+            mes,
+        )
+
+    except ValueError as error:
+        console.print(
+            f"Error al calcular el resumen: {error}",
+            style="red",
+            markup=False,
+        )
+        return
+
+    mostrar_resumen_mensual(resumen, anio, mes)
 
 
 def main() -> None:
@@ -229,12 +275,15 @@ def main() -> None:
             mostrar_movimientos(movimientos)
 
         elif opcion == "4":
-            modificar_movimiento(movimientos)
+            gestionar_edicion(movimientos)
 
         elif opcion == "5":
-            borrar_movimiento(movimientos)
+            gestionar_eliminacion(movimientos)
 
-        elif opcion in ("6", "7", "8", "9", "10"):
+        elif opcion == "8":
+            gestionar_resumen(movimientos)
+
+        elif opcion in ("6", "7", "9", "10"):
             console.print(
                 "\nFuncionalidad pendiente de implementación.",
                 style="yellow",

@@ -1,5 +1,6 @@
 """Funciones para validar los datos ingresados en MiFinanza."""
 
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 
@@ -32,3 +33,57 @@ def convertir_monto(entrada: str) -> int:
         raise ValueError("Ingrese como máximo dos decimales.")
 
     return int(monto * 100)
+
+
+def convertir_id(entrada: str) -> int:
+    """
+    Valida y convierte el identificador ingresado.
+
+    Args:
+        entrada (str): Identificador ingresado por el usuario.
+
+    Returns:
+        int: Identificador válido o cero para cancelar.
+
+    Raises:
+        ValueError: Si el identificador no es válido.
+    """
+    try:
+        id_movimiento = int(entrada)
+
+    except ValueError as error:
+        raise ValueError("Ingrese un número entero.") from error
+
+    if id_movimiento < 0:
+        raise ValueError("El ID no puede ser negativo.")
+
+    return id_movimiento
+
+
+def convertir_periodo(entrada: str) -> tuple[int, int]:
+    """
+    Valida y convierte un período con formato AAAA-MM.
+
+    Args:
+        entrada (str): Período ingresado por el usuario.
+
+    Returns:
+        tuple: Año y mes del período seleccionado.
+
+    Raises:
+        ValueError: Si el período no es válido.
+    """
+    entrada = entrada.strip()
+
+    try:
+        if len(entrada) != 7:
+            raise ValueError()
+
+        fecha = date.fromisoformat(entrada + "-01")
+
+    except ValueError as error:
+        raise ValueError(
+            "Ingrese un período válido con formato AAAA-MM."
+        ) from error
+
+    return fecha.year, fecha.month

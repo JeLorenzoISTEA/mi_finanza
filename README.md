@@ -43,10 +43,16 @@ Instalar las dependencias:
 - Validación de importes e identificadores.
 - Manejo de errores de archivos.
 - Interfaz de consola mediante Rich.
+- Consulta del resumen financiero por mes y año.
+- Cálculo de ingresos, gastos y saldo mensual.
+- Cálculo del porcentaje de ahorro.
+- Agrupación de gastos por categoría.
+- Validación de períodos mensuales.
+- Manejo de períodos sin movimientos o ingresos.
 
 ## Estado del proyecto
 
-Versión 0.5.0 - En desarrollo.
+Versión 0.6.0 - En desarrollo.
 
 ## Contexto académico
 
