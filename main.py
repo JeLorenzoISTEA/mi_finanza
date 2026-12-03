@@ -5,9 +5,45 @@ from interfaz import (
     console,
     mostrar_menu,
     mostrar_movimientos,
+    solicitar_id,
     solicitar_monto,
 )
-from movimientos import registrar_movimiento
+from movimientos import (
+    buscar_movimiento,
+    editar_movimiento,
+    eliminar_movimiento,
+    registrar_movimiento,
+)
+
+
+def guardar_cambios(
+    movimientos: list,
+    movimientos_actualizados: list,
+) -> bool:
+    """
+    Guarda los cambios y actualiza la lista de movimientos.
+
+    Args:
+        movimientos (list): Lista original de movimientos.
+        movimientos_actualizados (list): Lista con las modificaciones.
+
+    Returns:
+        bool: True si se guardaron los cambios, False si hubo un error.
+    """
+    try:
+        guardar_movimientos(movimientos_actualizados)
+
+    except OSError as error:
+        console.print(
+            f"No se pudieron guardar los cambios: {error}",
+            style="red",
+            markup=False,
+        )
+        return False
+
+    movimientos[:] = movimientos_actualizados
+
+    return True
 
 
 def cargar_movimiento(movimientos: list, tipo: str) -> None:
@@ -32,31 +68,133 @@ def cargar_movimiento(movimientos: list, tipo: str) -> None:
 
     monto_centavos = solicitar_monto()
 
+    movimientos_actualizados = movimientos.copy()
+
     registrar_movimiento(
-        movimientos,
+        movimientos_actualizados,
         tipo,
         descripcion,
         categoria,
         monto_centavos,
     )
 
-    try:
-        guardar_movimientos(movimientos)
-
-    except OSError as error:
-        movimientos.pop()
-
+    if guardar_cambios(movimientos, movimientos_actualizados):
         console.print(
-            f"No se pudo guardar el movimiento: {error}",
-            style="red",
-            markup=False,
+            "\nMovimiento registrado correctamente.",
+            style="green",
         )
+
+
+def modificar_movimiento(movimientos: list) -> None:
+    """
+    Solicita los datos para editar un movimiento existente.
+
+    Args:
+        movimientos (list): Lista de movimientos registrados.
+    """
+    console.print("\nEDITAR MOVIMIENTO", style="cyan")
+
+    if not movimientos:
+        mostrar_movimientos(movimientos)
         return
 
+    mostrar_movimientos(movimientos)
+
+    id_movimiento = solicitar_id()
+
+    if id_movimiento is None:
+        return
+
+    movimiento = buscar_movimiento(movimientos, id_movimiento)
+
+    if movimiento is None:
+        console.print("Movimiento no encontrado.", style="red")
+        return
+
+    console.print("\nDatos actuales:", style="cyan")
+    mostrar_movimientos([movimiento])
+
     console.print(
-        "\nMovimiento registrado correctamente.",
-        style="green",
+        "\nPresione Enter para conservar un dato.",
+        style="yellow",
     )
+
+    descripcion = input("Nueva descripción: ").strip()
+    categoria = input("Nueva categoría: ").strip()
+
+    if not descripcion:
+        descripcion = movimiento["descripcion"]
+
+    if not categoria:
+        categoria = movimiento["categoria"]
+
+    monto_centavos = solicitar_monto(movimiento["monto_centavos"])
+
+    movimientos_actualizados = movimientos.copy()
+
+    editar_movimiento(
+        movimientos_actualizados,
+        id_movimiento,
+        descripcion,
+        categoria,
+        monto_centavos,
+    )
+
+    if guardar_cambios(movimientos, movimientos_actualizados):
+        console.print(
+            "\nMovimiento editado correctamente.",
+            style="green",
+        )
+
+
+def borrar_movimiento(movimientos: list) -> None:
+    """
+    Solicita confirmación y elimina un movimiento existente.
+
+    Args:
+        movimientos (list): Lista de movimientos registrados.
+    """
+    console.print("\nELIMINAR MOVIMIENTO", style="cyan")
+
+    if not movimientos:
+        mostrar_movimientos(movimientos)
+        return
+
+    mostrar_movimientos(movimientos)
+
+    id_movimiento = solicitar_id()
+
+    if id_movimiento is None:
+        return
+
+    movimiento = buscar_movimiento(movimientos, id_movimiento)
+
+    if movimiento is None:
+        console.print("Movimiento no encontrado.", style="red")
+        return
+
+    mostrar_movimientos([movimiento])
+
+    confirmacion = input(
+        "\n¿Confirma la eliminación? (S/N): "
+    ).strip().lower()
+
+    if confirmacion not in ("s", "si", "sí"):
+        console.print("Operación cancelada.", style="yellow")
+        return
+
+    movimientos_actualizados = movimientos.copy()
+
+    eliminar_movimiento(
+        movimientos_actualizados,
+        id_movimiento,
+    )
+
+    if guardar_cambios(movimientos, movimientos_actualizados):
+        console.print(
+            "\nMovimiento eliminado correctamente.",
+            style="green",
+        )
 
 
 def main() -> None:
@@ -90,7 +228,13 @@ def main() -> None:
         elif opcion == "3":
             mostrar_movimientos(movimientos)
 
-        elif opcion in ("4", "5", "6", "7", "8", "9", "10"):
+        elif opcion == "4":
+            modificar_movimiento(movimientos)
+
+        elif opcion == "5":
+            borrar_movimiento(movimientos)
+
+        elif opcion in ("6", "7", "8", "9", "10"):
             console.print(
                 "\nFuncionalidad pendiente de implementación.",
                 style="yellow",

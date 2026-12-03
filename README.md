@@ -32,9 +32,21 @@ Instalar las dependencias:
 
 - Rich: presentación de información por consola.
 
+## Funcionalidades implementadas
+
+- Registro de ingresos y gastos.
+- Consulta de movimientos mediante tablas.
+- Edición de movimientos existentes.
+- Eliminación de movimientos previa confirmación.
+- Generación de identificadores.
+- Persistencia de datos mediante JSON.
+- Validación de importes e identificadores.
+- Manejo de errores de archivos.
+- Interfaz de consola mediante Rich.
+
 ## Estado del proyecto
 
-Versión 0.1.0 - En desarrollo.
+Versión 0.5.0 - En desarrollo.
 
 ## Contexto académico
 
