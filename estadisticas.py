@@ -3,6 +3,8 @@
 from datetime import date
 from decimal import Decimal
 
+from validaciones import normalizar_categoria
+
 
 def calcular_resumen_mensual(
     movimientos: list,
@@ -47,8 +49,7 @@ def calcular_resumen_mensual(
 
         elif tipo == "gasto":
             gastos += monto
-
-            categoria = movimiento["categoria"]
+            categoria = normalizar_categoria(movimiento["categoria"])
 
             if categoria not in gastos_por_categoria:
                 gastos_por_categoria[categoria] = 0

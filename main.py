@@ -2,6 +2,7 @@
 
 from archivo import cargar_movimientos, guardar_movimientos
 from estadisticas import calcular_resumen_mensual
+from gestion_presupuestos import gestionar_presupuestos
 from interfaz import (
     confirmar_eliminacion,
     console,
@@ -36,7 +37,6 @@ def guardar_cambios(
     """
     try:
         guardar_movimientos(movimientos_actualizados)
-
     except OSError as error:
         console.print(
             f"No se pudieron guardar los cambios: {error}",
@@ -71,22 +71,14 @@ def cargar_movimiento(movimientos: list, tipo: str) -> None:
         return
 
     monto_centavos = solicitar_monto()
-
     copia = movimientos.copy()
 
     registrar_movimiento(
-        copia,
-        tipo,
-        descripcion,
-        categoria,
-        monto_centavos,
+        copia, tipo, descripcion, categoria, monto_centavos
     )
 
     if guardar_cambios(movimientos, copia):
-        console.print(
-            "\nMovimiento registrado correctamente.",
-            style="green",
-        )
+        console.print("\nMovimiento registrado correctamente.", style="green")
 
 
 def seleccionar_movimiento(movimientos: list) -> dict | None:
@@ -128,27 +120,20 @@ def gestionar_edicion(movimientos: list) -> None:
         movimientos (list): Lista de movimientos registrados.
     """
     console.print("\nEDITAR MOVIMIENTO", style="cyan")
-
     movimiento = seleccionar_movimiento(movimientos)
 
     if movimiento is None:
         return
 
     console.print(
-        "Presione Enter para conservar el valor actual.",
-        style="yellow",
+        "Presione Enter para conservar el valor actual.", style="yellow"
     )
 
     descripcion_actual = movimiento["descripcion"]
     categoria_actual = movimiento["categoria"]
 
-    descripcion = input(
-        f"Nueva descripción [{descripcion_actual}]: "
-    ).strip()
-
-    categoria = input(
-        f"Nueva categoría [{categoria_actual}]: "
-    ).strip()
+    descripcion = input(f"Nueva descripción [{descripcion_actual}]: ").strip()
+    categoria = input(f"Nueva categoría [{categoria_actual}]: ").strip()
 
     if not descripcion:
         descripcion = descripcion_actual
@@ -156,25 +141,15 @@ def gestionar_edicion(movimientos: list) -> None:
     if not categoria:
         categoria = categoria_actual
 
-    monto_centavos = solicitar_monto(
-        movimiento["monto_centavos"]
-    )
-
+    monto_centavos = solicitar_monto(movimiento["monto_centavos"])
     copia = movimientos.copy()
 
     resultado = editar_movimiento(
-        copia,
-        movimiento["id"],
-        descripcion,
-        categoria,
-        monto_centavos,
+        copia, movimiento["id"], descripcion, categoria, monto_centavos
     )
 
     if resultado and guardar_cambios(movimientos, copia):
-        console.print(
-            "\nMovimiento actualizado correctamente.",
-            style="green",
-        )
+        console.print("\nMovimiento actualizado correctamente.", style="green")
 
 
 def gestionar_eliminacion(movimientos: list) -> None:
@@ -185,7 +160,6 @@ def gestionar_eliminacion(movimientos: list) -> None:
         movimientos (list): Lista de movimientos registrados.
     """
     console.print("\nELIMINAR MOVIMIENTO", style="cyan")
-
     movimiento = seleccionar_movimiento(movimientos)
 
     if movimiento is None:
@@ -196,17 +170,10 @@ def gestionar_eliminacion(movimientos: list) -> None:
         return
 
     copia = movimientos.copy()
-
-    resultado = eliminar_movimiento(
-        copia,
-        movimiento["id"],
-    )
+    resultado = eliminar_movimiento(copia, movimiento["id"])
 
     if resultado and guardar_cambios(movimientos, copia):
-        console.print(
-            "\nMovimiento eliminado correctamente.",
-            style="green",
-        )
+        console.print("\nMovimiento eliminado correctamente.", style="green")
 
 
 def gestionar_resumen(movimientos: list) -> None:
@@ -217,7 +184,6 @@ def gestionar_resumen(movimientos: list) -> None:
         movimientos (list): Lista de movimientos registrados.
     """
     console.print("\nRESUMEN FINANCIERO MENSUAL", style="cyan")
-
     periodo = solicitar_periodo()
 
     if periodo is None:
@@ -226,17 +192,10 @@ def gestionar_resumen(movimientos: list) -> None:
     anio, mes = periodo
 
     try:
-        resumen = calcular_resumen_mensual(
-            movimientos,
-            anio,
-            mes,
-        )
-
+        resumen = calcular_resumen_mensual(movimientos, anio, mes)
     except ValueError as error:
         console.print(
-            f"Error al calcular el resumen: {error}",
-            style="red",
-            markup=False,
+            f"Error al calcular el resumen: {error}", style="red", markup=False
         )
         return
 
@@ -247,7 +206,6 @@ def main() -> None:
     """Ejecuta el menú principal hasta que el usuario decide salir."""
     try:
         movimientos = cargar_movimientos()
-
     except (OSError, ValueError) as error:
         console.print(
             f"Error al cargar los movimientos: {error}",
@@ -258,37 +216,29 @@ def main() -> None:
 
     while True:
         mostrar_menu()
-
         opcion = input("\nSeleccione una opción: ").strip()
 
         if opcion == "0":
             console.print("\n¡Hasta pronto!", style="green")
             break
-
         elif opcion == "1":
             cargar_movimiento(movimientos, "ingreso")
-
         elif opcion == "2":
             cargar_movimiento(movimientos, "gasto")
-
         elif opcion == "3":
             mostrar_movimientos(movimientos)
-
         elif opcion == "4":
             gestionar_edicion(movimientos)
-
         elif opcion == "5":
             gestionar_eliminacion(movimientos)
-
+        elif opcion == "6":
+            gestionar_presupuestos(movimientos)
         elif opcion == "8":
             gestionar_resumen(movimientos)
-
-        elif opcion in ("6", "7", "9", "10"):
+        elif opcion in ("7", "9", "10"):
             console.print(
-                "\nFuncionalidad pendiente de implementación.",
-                style="yellow",
+                "\nFuncionalidad pendiente de implementación.", style="yellow"
             )
-
         else:
             console.print("\nOpción inválida.", style="red")
 
@@ -299,9 +249,7 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-
     except (KeyboardInterrupt, EOFError):
         console.print(
-            "\nPrograma interrumpido por el usuario.",
-            style="yellow",
+            "\nPrograma interrumpido por el usuario.", style="yellow"
         )

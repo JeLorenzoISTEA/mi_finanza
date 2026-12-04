@@ -21,7 +21,7 @@ def mostrar_menu() -> None:
     """Muestra las opciones disponibles del menú principal."""
     console.print(
         Panel(
-            "Gestor de Finanzas Personales\nVersión 0.6.0",
+            "Gestor de Finanzas Personales\nVersión 0.7.0",
             title="MiFinanza",
             border_style="cyan",
         )
@@ -80,7 +80,6 @@ def solicitar_monto(monto_actual: int | None = None) -> int:
 
         try:
             return convertir_monto(entrada)
-
         except ValueError as error:
             console.print(str(error), style="red")
 
@@ -97,7 +96,6 @@ def solicitar_id() -> int:
 
         try:
             return convertir_id(entrada)
-
         except ValueError as error:
             console.print(str(error), style="red")
 
@@ -124,14 +122,13 @@ def solicitar_periodo() -> tuple[int, int] | None:
 
         try:
             return convertir_periodo(entrada)
-
         except ValueError as error:
             console.print(str(error), style="red")
 
 
 def confirmar_eliminacion() -> bool:
     """
-    Solicita confirmación antes de eliminar un movimiento.
+    Solicita confirmación antes de eliminar un registro.
 
     Returns:
         bool: True si confirma, False si cancela.
@@ -158,14 +155,10 @@ def mostrar_movimientos(movimientos: list) -> None:
         movimientos (list): Lista de movimientos registrados.
     """
     if not movimientos:
-        console.print(
-            "\nNo hay movimientos registrados.",
-            style="yellow",
-        )
+        console.print("\nNo hay movimientos registrados.", style="yellow")
         return
 
     tabla = Table(title="Movimientos financieros")
-
     tabla.add_column("ID")
     tabla.add_column("Fecha")
     tabla.add_column("Tipo")
@@ -186,11 +179,7 @@ def mostrar_movimientos(movimientos: list) -> None:
     console.print(tabla)
 
 
-def mostrar_resumen_mensual(
-    resumen: dict,
-    anio: int,
-    mes: int,
-) -> None:
+def mostrar_resumen_mensual(resumen: dict, anio: int, mes: int) -> None:
     """
     Muestra los resultados financieros de un período.
 
@@ -200,7 +189,6 @@ def mostrar_resumen_mensual(
         mes (int): Mes consultado.
     """
     tabla = Table(title=f"Resumen financiero - {anio:04d}-{mes:02d}")
-
     tabla.add_column("Concepto")
     tabla.add_column("Resultado", justify="right")
 
@@ -208,7 +196,6 @@ def mostrar_resumen_mensual(
     gastos = resumen["gastos_centavos"]
     saldo = resumen["saldo_centavos"]
     porcentaje = resumen["porcentaje_ahorro"]
-
     color_saldo = "green" if saldo >= 0 else "red"
 
     if porcentaje is None:
@@ -217,52 +204,113 @@ def mostrar_resumen_mensual(
         texto_ahorro = f"{porcentaje:.2f}%".replace(".", ",")
 
     tabla.add_row(
-        "Ingresos totales",
-        Text(formatear_monto(ingresos), style="green"),
+        "Ingresos totales", Text(formatear_monto(ingresos), style="green")
     )
     tabla.add_row(
-        "Gastos totales",
-        Text(formatear_monto(gastos), style="red"),
+        "Gastos totales", Text(formatear_monto(gastos), style="red")
     )
     tabla.add_row(
-        "Saldo mensual",
-        Text(formatear_monto(saldo), style=color_saldo),
+        "Saldo mensual", Text(formatear_monto(saldo), style=color_saldo)
     )
     tabla.add_row(
-        "Porcentaje de ahorro",
-        Text(texto_ahorro, style=color_saldo),
+        "Porcentaje de ahorro", Text(texto_ahorro, style=color_saldo)
     )
     tabla.add_row(
-        "Cantidad de movimientos",
-        str(resumen["cantidad_movimientos"]),
+        "Cantidad de movimientos", str(resumen["cantidad_movimientos"])
     )
-
     console.print(tabla)
 
     if resumen["cantidad_movimientos"] == 0:
         console.print(
-            "No hay movimientos en el período seleccionado.",
-            style="yellow",
+            "No hay movimientos en el período seleccionado.", style="yellow"
         )
 
     gastos_por_categoria = resumen["gastos_por_categoria"]
 
     if not gastos_por_categoria:
         console.print(
-            "No hay gastos registrados en este período.",
-            style="yellow",
+            "No hay gastos registrados en este período.", style="yellow"
         )
         return
 
     tabla_categorias = Table(title="Gastos por categoría")
-
     tabla_categorias.add_column("Categoría")
     tabla_categorias.add_column("Total", justify="right")
 
     for categoria, monto in gastos_por_categoria.items():
         tabla_categorias.add_row(
-            Text(categoria),
-            formatear_monto(monto),
+            Text(categoria.capitalize()), formatear_monto(monto)
         )
 
     console.print(tabla_categorias)
+
+
+def mostrar_menu_presupuestos(periodo: str) -> None:
+    """
+    Muestra las operaciones disponibles para un presupuesto mensual.
+
+    Args:
+        periodo (str): Mes seleccionado con formato AAAA-MM.
+    """
+    console.print(f"\nPRESUPUESTOS - {periodo}", style="cyan")
+    console.print("1. Crear o actualizar presupuesto")
+    console.print("2. Consultar control de presupuestos")
+    console.print("3. Eliminar presupuesto")
+    console.print("0. Volver al menú principal")
+
+
+def mostrar_control_presupuestos(resultados: list, periodo: str) -> None:
+    """
+    Presenta los límites, gastos y alertas de un período.
+
+    Args:
+        resultados (list): Resultados del control por categoría.
+        periodo (str): Mes seleccionado con formato AAAA-MM.
+    """
+    if not resultados:
+        console.print(
+            "No hay presupuestos ni gastos en este mes.", style="yellow"
+        )
+        return
+
+    tabla = Table(title=f"Control de presupuestos - {periodo}")
+    tabla.add_column("Categoría")
+    tabla.add_column("Límite", justify="right")
+    tabla.add_column("Gastado", justify="right")
+    tabla.add_column("Disponible", justify="right")
+    tabla.add_column("Uso", justify="right")
+    tabla.add_column("Estado")
+
+    colores = {
+        "Disponible": "green",
+        "Advertencia": "yellow",
+        "Al límite": "yellow",
+        "Excedido": "red",
+        "Sin presupuesto": "dim",
+    }
+
+    for resultado in resultados:
+        limite = resultado["limite_centavos"]
+        disponible = resultado["disponible_centavos"]
+        porcentaje = resultado["porcentaje"]
+        estado = resultado["estado"]
+
+        texto_limite = "-"
+        texto_disponible = "-"
+        texto_porcentaje = "-"
+
+        if limite is not None:
+            texto_limite = formatear_monto(limite)
+            texto_disponible = formatear_monto(disponible)
+            texto_porcentaje = f"{porcentaje:.2f}%".replace(".", ",")
+
+        tabla.add_row(
+            Text(resultado["categoria"].capitalize()),
+            texto_limite,
+            formatear_monto(resultado["gasto_centavos"]),
+            texto_disponible,
+            texto_porcentaje,
+            Text(estado, style=colores[estado]),
+        )
+
+    console.print(tabla)
