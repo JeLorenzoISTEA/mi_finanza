@@ -49,10 +49,15 @@ Instalar las dependencias:
 - Agrupación de gastos por categoría.
 - Validación de períodos mensuales.
 - Manejo de períodos sin movimientos o ingresos.
+- Administración de presupuestos mensuales por categoría.
+- Comparación de presupuestos contra gastos reales.
+- Advertencias por consumo del presupuesto.
+- Normalización de categorías.
+- Persistencia independiente de presupuestos mediante JSON.
 
 ## Estado del proyecto
 
-Versión 0.6.0 - En desarrollo.
+Versión 0.7.0 - En desarrollo.
 
 ## Contexto académico
 
