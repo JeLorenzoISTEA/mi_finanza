@@ -2,6 +2,7 @@
 
 from archivo import cargar_movimientos, guardar_movimientos
 from estadisticas import calcular_resumen_mensual
+from gestion_estadisticas import gestionar_estadisticas
 from gestion_objetivos import gestionar_objetivos
 from gestion_presupuestos import gestionar_presupuestos
 from interfaz import (
@@ -238,7 +239,9 @@ def main() -> None:
             gestionar_objetivos()
         elif opcion == "8":
             gestionar_resumen(movimientos)
-        elif opcion in ("9", "10"):
+        elif opcion == "9":
+            gestionar_estadisticas(movimientos)
+        elif opcion == "10":
             console.print(
                 "\nFuncionalidad pendiente de implementación.", style="yellow"
             )

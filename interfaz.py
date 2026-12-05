@@ -22,7 +22,7 @@ def mostrar_menu() -> None:
     """Muestra las opciones disponibles del menú principal."""
     console.print(
         Panel(
-            "Gestor de Finanzas Personales\nVersión 0.8.0",
+            "Gestor de Finanzas Personales\nVersión 0.9.0",
             title="MiFinanza",
             border_style="cyan",
         )
@@ -397,3 +397,40 @@ def mostrar_historial_aportes(objetivo: dict) -> None:
     progreso = calcular_progreso(objetivo)
     total = formatear_monto(progreso["ahorrado_centavos"])
     console.print(f"Total ahorrado: {total}", style="green")
+
+
+def mostrar_menu_estadisticas() -> None:
+    """Muestra las opciones para generar gráficos financieros."""
+    console.print("\nESTADÍSTICAS FINANCIERAS", style="cyan")
+    console.print("1. Gastos por categoría (mensual)")
+    console.print("2. Comparación de ingresos y gastos (mensual)")
+    console.print("3. Evolución financiera por mes (anual)")
+    console.print("4. Progreso de los objetivos de ahorro")
+    console.print("0. Volver al menú principal")
+
+
+def solicitar_anio() -> int | None:
+    """
+    Solicita un año válido para consultar la evolución financiera.
+
+    Returns:
+        int | None: Año seleccionado o None si se cancela.
+    """
+    actual = date.today().year
+
+    while True:
+        entrada = input(
+            f"Año AAAA [{actual:04d}] (0 para cancelar): "
+        ).strip()
+
+        if entrada == "0":
+            return None
+        if not entrada:
+            return actual
+
+        try:
+            anio, _mes = convertir_periodo(entrada + "-01")
+        except ValueError:
+            console.print("Ingrese un año válido de cuatro cifras.", style="red")
+        else:
+            return anio
