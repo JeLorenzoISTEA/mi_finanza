@@ -8,6 +8,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from objetivos import calcular_progreso
 from validaciones import (
     convertir_id,
     convertir_monto,
@@ -21,7 +22,7 @@ def mostrar_menu() -> None:
     """Muestra las opciones disponibles del menú principal."""
     console.print(
         Panel(
-            "Gestor de Finanzas Personales\nVersión 0.7.0",
+            "Gestor de Finanzas Personales\nVersión 0.8.0",
             title="MiFinanza",
             border_style="cyan",
         )
@@ -314,3 +315,85 @@ def mostrar_control_presupuestos(resultados: list, periodo: str) -> None:
         )
 
     console.print(tabla)
+
+
+def mostrar_menu_objetivos() -> None:
+    """Muestra las opciones del menú de objetivos de ahorro."""
+    console.print("\nOBJETIVOS DE AHORRO", style="cyan")
+    console.print("1. Crear objetivo")
+    console.print("2. Consultar objetivos y progreso")
+    console.print("3. Registrar aporte")
+    console.print("4. Editar objetivo")
+    console.print("5. Consultar historial de aportes")
+    console.print("6. Eliminar objetivo")
+    console.print("0. Volver al menú principal")
+
+
+def mostrar_objetivos(objetivos: list) -> None:
+    """
+    Muestra las metas, los importes acumulados y el avance de cada objetivo.
+
+    Args:
+        objetivos (list): Objetivos de ahorro registrados.
+    """
+    if not objetivos:
+        console.print("No hay objetivos registrados.", style="yellow")
+        return
+
+    tabla = Table(title="Objetivos de ahorro")
+    tabla.add_column("ID")
+    tabla.add_column("Objetivo")
+    tabla.add_column("Meta", justify="right")
+    tabla.add_column("Ahorrado", justify="right")
+    tabla.add_column("Faltante", justify="right")
+    tabla.add_column("Avance", justify="right")
+    tabla.add_column("Estado")
+
+    for objetivo in objetivos:
+        progreso = calcular_progreso(objetivo)
+        porcentaje = f"{progreso['porcentaje']:.2f}%".replace(".", ",")
+        estado = progreso["estado"]
+        color = "green" if estado == "Alcanzado" else "cyan"
+
+        tabla.add_row(
+            str(objetivo["id"]),
+            Text(objetivo["nombre"]),
+            formatear_monto(objetivo["meta_centavos"]),
+            formatear_monto(progreso["ahorrado_centavos"]),
+            formatear_monto(progreso["faltante_centavos"]),
+            porcentaje,
+            Text(estado, style=color),
+        )
+
+    console.print(tabla)
+
+
+def mostrar_historial_aportes(objetivo: dict) -> None:
+    """
+    Presenta los aportes registrados para un objetivo específico.
+
+    Args:
+        objetivo (dict): Objetivo seleccionado.
+    """
+    console.print(Text(f"Historial de aportes: {objetivo['nombre']}"))
+
+    if not objetivo["aportes"]:
+        console.print("Todavía no hay aportes registrados.", style="yellow")
+        return
+
+    tabla = Table(title="Aportes registrados")
+    tabla.add_column("N.º")
+    tabla.add_column("Fecha")
+    tabla.add_column("Importe", justify="right")
+
+    for numero, aporte in enumerate(objetivo["aportes"], start=1):
+        tabla.add_row(
+            str(numero),
+            aporte["fecha"],
+            formatear_monto(aporte["monto_centavos"]),
+        )
+
+    console.print(tabla)
+    progreso = calcular_progreso(objetivo)
+    total = formatear_monto(progreso["ahorrado_centavos"])
+    console.print(f"Total ahorrado: {total}", style="green")

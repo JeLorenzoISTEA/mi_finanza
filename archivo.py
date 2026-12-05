@@ -1,12 +1,14 @@
-"""Funciones para persistir movimientos y presupuestos en JSON."""
+"""Funciones para persistir movimientos, presupuestos y objetivos en JSON."""
 
 import json
+from datetime import date
 from pathlib import Path
 
 from validaciones import convertir_periodo, normalizar_categoria
 
 RUTA_ARCHIVO = Path(__file__).resolve().parent / "datos" / "movimientos.json"
 RUTA_PRESUPUESTOS = RUTA_ARCHIVO.parent / "presupuestos.json"
+RUTA_OBJETIVOS = RUTA_ARCHIVO.parent / "objetivos.json"
 
 
 def _cargar_lista(ruta: Path) -> list:
@@ -155,3 +157,75 @@ def guardar_presupuestos(presupuestos: list) -> None:
         OSError: Si no se puede escribir el archivo.
     """
     _guardar_lista(RUTA_PRESUPUESTOS, presupuestos)
+
+
+def cargar_objetivos() -> list:
+    """
+    Recupera los objetivos de ahorro y valida su historial de aportes.
+
+    Returns:
+        list: Objetivos de ahorro almacenados.
+
+    Raises:
+        OSError: Si falla la lectura del archivo.
+        ValueError: Si los objetivos o aportes son inválidos.
+    """
+    objetivos = _cargar_lista(RUTA_OBJETIVOS)
+    ids = []
+
+    for objetivo in objetivos:
+        if not isinstance(objetivo, dict):
+            raise ValueError("Se encontró un objetivo inválido.")
+
+        id_objetivo = objetivo.get("id")
+        nombre = objetivo.get("nombre")
+        meta = objetivo.get("meta_centavos")
+        aportes = objetivo.get("aportes")
+
+        if type(id_objetivo) is not int or id_objetivo <= 0:
+            raise ValueError("El ID del objetivo es inválido.")
+
+        if id_objetivo in ids:
+            raise ValueError("Se encontró un objetivo con ID duplicado.")
+
+        if type(nombre) is not str or not nombre.strip():
+            raise ValueError("El nombre del objetivo es inválido.")
+
+        if type(meta) is not int or meta <= 0:
+            raise ValueError("La meta del objetivo es inválida.")
+
+        if not isinstance(aportes, list):
+            raise ValueError("El historial de aportes debe ser una lista.")
+
+        for aporte in aportes:
+            if not isinstance(aporte, dict):
+                raise ValueError("Se encontró un aporte inválido.")
+
+            monto = aporte.get("monto_centavos")
+            fecha = aporte.get("fecha")
+
+            if type(monto) is not int or monto <= 0:
+                raise ValueError("El importe del aporte es inválido.")
+
+            if type(fecha) is not str:
+                raise ValueError("La fecha del aporte es inválida.")
+
+            if date.fromisoformat(fecha).isoformat() != fecha:
+                raise ValueError("La fecha del aporte es inválida.")
+
+        ids.append(id_objetivo)
+
+    return objetivos
+
+
+def guardar_objetivos(objetivos: list) -> None:
+    """
+    Guarda los objetivos y sus aportes en un archivo JSON independiente.
+
+    Args:
+        objetivos (list): Objetivos que se desean guardar.
+
+    Raises:
+        OSError: Si falla la escritura del archivo.
+    """
+    _guardar_lista(RUTA_OBJETIVOS, objetivos)

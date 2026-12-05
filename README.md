@@ -54,10 +54,16 @@ Instalar las dependencias:
 - Advertencias por consumo del presupuesto.
 - Normalización de categorías.
 - Persistencia independiente de presupuestos mediante JSON.
+- Creación y administración de objetivos de ahorro.
+- Registro de aportes individuales con fecha.
+- Cálculo del progreso y del importe faltante.
+- Historial de aportes por objetivo.
+- Identificación de objetivos alcanzados.
+- Persistencia independiente de objetivos mediante JSON.
 
 ## Estado del proyecto
 
-Versión 0.7.0 - En desarrollo.
+Versión 0.8.0 - En desarrollo.
 
 ## Contexto académico
 
