@@ -1,5 +1,6 @@
 """Coordina el menú de estadísticas y la generación de gráficos."""
 
+import logging
 from pathlib import Path
 
 from analisis_datos import (
@@ -23,6 +24,9 @@ from interfaz import (
     solicitar_anio,
     solicitar_periodo,
 )
+
+
+logger = logging.getLogger("mifinanza." + __name__)
 
 
 def generar_grafico(movimientos: list, opcion: str) -> Path | None:
@@ -105,12 +109,16 @@ def gestionar_estadisticas(movimientos: list) -> None:
             try:
                 ruta = generar_grafico(movimientos, opcion)
             except (OSError, ValueError, OverflowError) as error:
+                logger.error(
+                    "Error al generar gráfico: %s", type(error).__name__
+                )
                 console.print(
                     f"No se pudo generar el gráfico: {error}",
                     style="red", markup=False,
                 )
             else:
                 if ruta is not None:
+                    logger.info("Gráfico generado (opción %s).", opcion)
                     console.print(
                         f"Gráfico generado correctamente: {ruta}",
                         style="green", markup=False,

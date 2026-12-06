@@ -1,10 +1,13 @@
 """Módulo principal del gestor de finanzas personales MiFinanza."""
 
+import logging
+
 from archivo import cargar_movimientos, guardar_movimientos
 from estadisticas import calcular_resumen_mensual
 from gestion_estadisticas import gestionar_estadisticas
 from gestion_objetivos import gestionar_objetivos
 from gestion_presupuestos import gestionar_presupuestos
+from gestion_reportes import gestionar_reportes
 from interfaz import (
     confirmar_eliminacion,
     console,
@@ -21,6 +24,9 @@ from movimientos import (
     eliminar_movimiento,
     registrar_movimiento,
 )
+from registro import configurar_logging
+
+logger = logging.getLogger("mifinanza." + __name__)
 
 
 def guardar_cambios(
@@ -40,6 +46,7 @@ def guardar_cambios(
     try:
         guardar_movimientos(movimientos_actualizados)
     except OSError as error:
+        logger.error("Error al guardar movimientos: %s", type(error).__name__)
         console.print(
             f"No se pudieron guardar los cambios: {error}",
             style="red",
@@ -80,6 +87,7 @@ def cargar_movimiento(movimientos: list, tipo: str) -> None:
     )
 
     if guardar_cambios(movimientos, copia):
+        logger.info("Movimiento registrado.")
         console.print("\nMovimiento registrado correctamente.", style="green")
 
 
@@ -151,6 +159,7 @@ def gestionar_edicion(movimientos: list) -> None:
     )
 
     if resultado and guardar_cambios(movimientos, copia):
+        logger.info("Movimiento actualizado.")
         console.print("\nMovimiento actualizado correctamente.", style="green")
 
 
@@ -175,6 +184,7 @@ def gestionar_eliminacion(movimientos: list) -> None:
     resultado = eliminar_movimiento(copia, movimiento["id"])
 
     if resultado and guardar_cambios(movimientos, copia):
+        logger.info("Movimiento eliminado.")
         console.print("\nMovimiento eliminado correctamente.", style="green")
 
 
@@ -196,12 +206,14 @@ def gestionar_resumen(movimientos: list) -> None:
     try:
         resumen = calcular_resumen_mensual(movimientos, anio, mes)
     except ValueError as error:
+        logger.error("Error al calcular resumen: %s", type(error).__name__)
         console.print(
             f"Error al calcular el resumen: {error}", style="red", markup=False
         )
         return
 
     mostrar_resumen_mensual(resumen, anio, mes)
+    logger.info("Resumen mensual consultado.")
 
 
 def main() -> None:
@@ -209,6 +221,7 @@ def main() -> None:
     try:
         movimientos = cargar_movimientos()
     except (OSError, ValueError) as error:
+        logger.error("Error al cargar movimientos: %s", type(error).__name__)
         console.print(
             f"Error al cargar los movimientos: {error}",
             style="red",
@@ -242,9 +255,7 @@ def main() -> None:
         elif opcion == "9":
             gestionar_estadisticas(movimientos)
         elif opcion == "10":
-            console.print(
-                "\nFuncionalidad pendiente de implementación.", style="yellow"
-            )
+            gestionar_reportes(movimientos)
         else:
             console.print("\nOpción inválida.", style="red")
 
@@ -252,10 +263,31 @@ def main() -> None:
         console.clear()
 
 
-if __name__ == "__main__":
+def ejecutar() -> None:
+    """Configure el registro y ejecute el programa de forma controlada."""
+    try:
+        configurar_logging()
+    except OSError:
+        console.print(
+            "No se pudo habilitar el archivo de log. El programa continuará.",
+            style="yellow",
+        )
+
+    logger.info("Inicio del programa.")
+
     try:
         main()
     except (KeyboardInterrupt, EOFError):
+        logger.warning("Programa interrumpido por el usuario.")
         console.print(
             "\nPrograma interrumpido por el usuario.", style="yellow"
         )
+    except Exception as error:
+        logger.error("Error inesperado: %s", type(error).__name__)
+        raise
+    finally:
+        logger.info("Fin del programa.")
+
+
+if __name__ == "__main__":
+    ejecutar()

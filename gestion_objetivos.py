@@ -1,5 +1,7 @@
 """Coordina las operaciones de objetivos de ahorro desde el menú."""
 
+import logging
+
 from archivo import cargar_objetivos, guardar_objetivos
 from interfaz import (
     confirmar_eliminacion,
@@ -19,13 +21,19 @@ from objetivos import (
 )
 
 
-def _guardar_cambio(originales: list, actualizados: list) -> list:
+logger = logging.getLogger("mifinanza." + __name__)
+
+
+def _guardar_cambio(
+    originales: list, actualizados: list, operacion: str
+) -> list:
     """
     Guarda los cambios o conserva los objetivos originales si falla.
 
     Args:
         originales (list): Objetivos antes de la modificación.
         actualizados (list): Objetivos con los cambios aplicados.
+        operacion (str): Operación realizada, sin datos personales.
 
     Returns:
         list: Objetivos que permanecen guardados.
@@ -33,6 +41,7 @@ def _guardar_cambio(originales: list, actualizados: list) -> list:
     try:
         guardar_objetivos(actualizados)
     except OSError as error:
+        logger.error("Error al guardar objetivos: %s", type(error).__name__)
         console.print(
             f"No se pudieron guardar los objetivos: {error}",
             style="red",
@@ -40,6 +49,7 @@ def _guardar_cambio(originales: list, actualizados: list) -> list:
         )
         return originales
 
+    logger.info("%s", operacion)
     console.print("Cambios guardados correctamente.", style="green")
     return actualizados
 
@@ -92,7 +102,7 @@ def gestionar_alta(objetivos: list) -> list:
     meta = solicitar_monto()
     actualizados = crear_objetivo(objetivos, nombre, meta)
 
-    return _guardar_cambio(objetivos, actualizados)
+    return _guardar_cambio(objetivos, actualizados, "Objetivo creado.")
 
 
 def gestionar_aporte(objetivos: list) -> list:
@@ -117,7 +127,7 @@ def gestionar_aporte(objetivos: list) -> list:
     if actualizados is None:
         return objetivos
 
-    return _guardar_cambio(objetivos, actualizados)
+    return _guardar_cambio(objetivos, actualizados, "Aporte registrado.")
 
 
 def gestionar_edicion(objetivos: list) -> list:
@@ -149,7 +159,7 @@ def gestionar_edicion(objetivos: list) -> list:
     if actualizados is None:
         return objetivos
 
-    return _guardar_cambio(objetivos, actualizados)
+    return _guardar_cambio(objetivos, actualizados, "Objetivo actualizado.")
 
 
 def gestionar_baja(objetivos: list) -> list:
@@ -181,7 +191,7 @@ def gestionar_baja(objetivos: list) -> list:
     if actualizados is None:
         return objetivos
 
-    return _guardar_cambio(objetivos, actualizados)
+    return _guardar_cambio(objetivos, actualizados, "Objetivo eliminado.")
 
 
 def gestionar_objetivos() -> None:
@@ -189,6 +199,7 @@ def gestionar_objetivos() -> None:
     try:
         objetivos = cargar_objetivos()
     except (OSError, ValueError) as error:
+        logger.error("Error al cargar objetivos: %s", type(error).__name__)
         console.print(
             f"Error al cargar los objetivos: {error}",
             style="red",

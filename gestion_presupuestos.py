@@ -1,5 +1,7 @@
 """Coordina el menú y las operaciones de presupuestos mensuales."""
 
+import logging
+
 from archivo import cargar_presupuestos, guardar_presupuestos
 from estadisticas import calcular_resumen_mensual
 from interfaz import (
@@ -19,6 +21,9 @@ from presupuestos import (
 from validaciones import normalizar_categoria
 
 
+logger = logging.getLogger("mifinanza." + __name__)
+
+
 def _guardar_cambio(presupuestos: list) -> bool:
     """
     Intenta guardar los presupuestos y comunica el resultado.
@@ -32,6 +37,7 @@ def _guardar_cambio(presupuestos: list) -> bool:
     try:
         guardar_presupuestos(presupuestos)
     except OSError as error:
+        logger.error("Error al guardar presupuestos: %s", type(error).__name__)
         console.print(
             f"No se pudo guardar el presupuesto: {error}",
             style="red",
@@ -73,6 +79,7 @@ def gestionar_alta(presupuestos: list, periodo: str) -> list:
     )
 
     if _guardar_cambio(actualizados):
+        logger.info("Presupuesto creado o actualizado.")
         console.print("Presupuesto guardado correctamente.", style="green")
         return actualizados
 
@@ -107,6 +114,7 @@ def gestionar_baja(presupuestos: list, periodo: str) -> list:
         return presupuestos
 
     if _guardar_cambio(actualizados):
+        logger.info("Presupuesto eliminado.")
         console.print("Presupuesto eliminado correctamente.", style="green")
         return actualizados
 
@@ -132,6 +140,9 @@ def gestionar_presupuestos(movimientos: list) -> None:
         presupuestos = cargar_presupuestos()
         resumen = calcular_resumen_mensual(movimientos, anio, mes)
     except (OSError, ValueError) as error:
+        logger.error(
+            "Error al consultar presupuestos: %s", type(error).__name__
+        )
         console.print(
             f"Error al consultar presupuestos: {error}",
             style="red",

@@ -22,7 +22,7 @@ def mostrar_menu() -> None:
     """Muestra las opciones disponibles del menú principal."""
     console.print(
         Panel(
-            "Gestor de Finanzas Personales\nVersión 0.9.0",
+            "Gestor de Finanzas Personales\nVersión 1.0.0",
             title="MiFinanza",
             border_style="cyan",
         )
@@ -431,6 +431,18 @@ def solicitar_anio() -> int | None:
         try:
             anio, _mes = convertir_periodo(entrada + "-01")
         except ValueError:
-            console.print("Ingrese un año válido de cuatro cifras.", style="red")
+            console.print(
+                "Ingrese un año válido de cuatro cifras.", style="red"
+            )
         else:
             return anio
+
+
+def mostrar_menu_reportes() -> None:
+    """Muestre las opciones de exportación de reportes CSV."""
+    console.print("\nEXPORTACIÓN DE REPORTES", style="cyan")
+    console.print("1. Exportar movimientos mensuales")
+    console.print("2. Exportar resumen financiero mensual")
+    console.print("3. Exportar control de presupuestos")
+    console.print("4. Exportar objetivos de ahorro")
+    console.print("0. Volver al menú principal")
