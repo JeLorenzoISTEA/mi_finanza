@@ -78,6 +78,8 @@ def cargar_movimientos() -> list:
         "fecha": str,
     }
 
+    ids = set()
+
     for movimiento in movimientos:
         if not isinstance(movimiento, dict):
             raise ValueError("Se encontró un movimiento inválido.")
@@ -85,6 +87,27 @@ def cargar_movimientos() -> list:
         for campo, tipo_dato in campos.items():
             if type(movimiento.get(campo)) is not tipo_dato:
                 raise ValueError(f"Campo inválido: {campo}")
+
+        id_movimiento = movimiento["id"]
+        if id_movimiento <= 0 or id_movimiento in ids:
+            raise ValueError("ID de movimiento inválido o duplicado.")
+
+        if movimiento["tipo"] not in ("ingreso", "gasto"):
+            raise ValueError("El tipo de movimiento es inválido.")
+
+        if movimiento["monto_centavos"] <= 0:
+            raise ValueError("El importe del movimiento debe ser positivo.")
+
+        if not movimiento["descripcion"].strip():
+            raise ValueError("La descripción del movimiento está vacía.")
+
+        normalizar_categoria(movimiento["categoria"])
+
+        fecha = movimiento["fecha"]
+        if date.fromisoformat(fecha).isoformat() != fecha:
+            raise ValueError("La fecha debe tener formato AAAA-MM-DD.")
+
+        ids.add(id_movimiento)
 
     return movimientos
 

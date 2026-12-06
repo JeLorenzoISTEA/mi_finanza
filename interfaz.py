@@ -22,7 +22,7 @@ def mostrar_menu() -> None:
     """Muestra las opciones disponibles del menú principal."""
     console.print(
         Panel(
-            "Gestor de Finanzas Personales\nVersión 1.0.0",
+            "Gestor de Finanzas Personales\nVersión 1.0.1",
             title="MiFinanza",
             border_style="cyan",
         )
